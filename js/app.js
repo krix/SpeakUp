@@ -25,6 +25,7 @@ import {
   showToast,
   closeAllModals,
   focusMain,
+  openModal,
 } from "./ui/dom.js";
 import { renderHome } from "./views/home.js";
 import { renderSession } from "./views/session.js";
@@ -75,7 +76,9 @@ function syncPoints({ animate = false } = {}) {
   const points = Math.max(0, Number(learner.getProfile()?.points) || 0);
   if (!pointsValue) return;
   pointsValue.textContent = new Intl.NumberFormat("de-DE").format(points);
-  pointsChip?.setAttribute("title", `${points} Punkte gesammelt`);
+  const level = learner.getLevelInfo(points);
+  pointsChip?.setAttribute("title", `${points} Punkte · Level ${level.level} ${level.title} – Übersicht ansehen`);
+  pointsChip?.setAttribute("aria-label", `${points} Punkte · Level-Übersicht öffnen`);
   if (animate && points > previousPoints && pointsChip) {
     pointsChip.classList.remove("bump");
     // Neustart der Animation erzwingen.
@@ -84,6 +87,55 @@ function syncPoints({ animate = false } = {}) {
     setTimeout(() => pointsChip.classList.remove("bump"), 400);
   }
   previousPoints = points;
+}
+
+/** Zeigt alle Level-Schwellen und den aktuellen Stand. */
+function showLevelOverview() {
+  const points = Math.max(0, Number(learner.getProfile()?.points) || 0);
+  const current = learner.getLevelInfo(points);
+  const rows = learner.LEVEL_THRESHOLDS.map((floor) => {
+    const info = learner.getLevelInfo(floor);
+    const done = info.level < current.level;
+    const isCurrent = info.level === current.level;
+    const remaining = Math.max(0, floor - points);
+    const note = done
+      ? "Geschafft"
+      : isCurrent
+        ? "Du bist hier"
+        : `Noch ${remaining} ${remaining === 1 ? "Punkt" : "Punkte"}`;
+    const mark = done ? icon("check") : isCurrent ? icon("star", "icon-star") : String(info.level);
+    return `
+      <li class="level-row ${done ? "is-done" : isCurrent ? "is-current" : ""}">
+        <span class="level-mark">${mark}</span>
+        <span class="level-row-main">
+          <strong>Level ${info.level} · ${esc(info.title)}</strong>
+          <small>${note}</small>
+        </span>
+        <span class="level-row-points">${floor === 0 ? "Start" : `ab ${floor}`}</span>
+      </li>`;
+  }).join("");
+
+  const goalText = current.isMax
+    ? "Höchstlevel erreicht – großartig!"
+    : `Noch ${current.pointsToNext} ${current.pointsToNext === 1 ? "Punkt" : "Punkte"} bis Level ${current.level + 1} „${esc(current.nextTitle)}“.`;
+
+  openModal({
+    title: "Level & Punkte",
+    subtitle: `${points} Punkte gesammelt · aktuell Level ${current.level}`,
+    className: "levels-modal",
+    size: "modal-lg",
+    content: `
+      <div class="level-now">
+        <div class="level-now-badge" aria-hidden="true"><small>Level</small><strong>${current.level}</strong></div>
+        <div class="level-now-copy">
+          <strong>${esc(current.title)}</strong>
+          <span>${goalText}</span>
+        </div>
+      </div>
+      <div class="level-list-head"><span>Level &amp; Titel</span><span>Punkte</span></div>
+      <ol class="level-list">${rows}</ol>`,
+    actions: [{ label: "Schließen", variant: "btn-soft", iconName: "check" }],
+  });
 }
 
 /** Zeigt, welches Profil gerade aktiv ist. */
@@ -225,6 +277,12 @@ function wireNavigation() {
 
   // Profilchip öffnet die Übersicht zum Wechseln und Anlegen.
   profileBtn?.addEventListener("click", () => openProfileSwitcher());
+
+  // Punkte-Chip zeigt die Level-Schwellen.
+  pointsChip?.addEventListener("click", () => {
+    sfx.click();
+    showLevelOverview();
+  });
 
   // Punkte und Einstellungen aus anderen Ansichten übernehmen.
   bus.on("learner:change", () => syncPoints({ animate: true }));

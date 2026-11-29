@@ -1,21 +1,18 @@
-/** Sticker-Album: Lernerfolge sammeln, Fortschritt sehen und Sticker kaufen. */
+/** Sticker-Album: Lernerfolge sammeln und Fortschritt sehen. */
 import * as learner from "../core/learner.js";
 import { getStickerCounts } from "../core/stickers.js";
 import { icon, esc, showToast, formatDate } from "../ui/dom.js";
 import { sfx } from "../ui/sfx.js";
-import { confetti } from "../ui/confetti.js";
 
 const FILTERS = [
   { id: "all", label: "Alle" },
   { id: "lesson", label: "Kapitel" },
   { id: "achievement", label: "Erfolge" },
-  { id: "shop", label: "Shop" },
 ];
 
 const CATEGORY_LABELS = {
   lesson: "Kapitel",
   achievement: "Erfolg",
-  shop: "Shop",
 };
 
 export function renderStickers(main) {
@@ -26,7 +23,7 @@ export function renderStickers(main) {
     const profile = learner.getProfile();
     const states = learner.getStickerStates();
     const counts = getStickerCounts(states);
-    const balance = Math.max(0, Number(profile?.stickerPoints) || 0);
+    const points = Math.max(0, Number(profile?.points) || 0);
     const percent = counts.total ? Math.round((counts.earned / counts.total) * 100) : 0;
     const visible = filter === "all" ? states : states.filter((sticker) => sticker.category === filter);
 
@@ -47,22 +44,9 @@ export function renderStickers(main) {
       const progressPercent = Math.round((current / goal) * 100);
       const category = CATEGORY_LABELS[sticker.category] || "Sticker";
 
-      let footer = "";
-      if (sticker.category === "shop") {
-        if (earned) {
-          footer = `<span class="sticker-owned">${icon("check")} Im Album</span>`;
-        } else {
-          const affordable = balance >= sticker.cost;
-          footer = `
-            <button type="button" class="btn btn-small ${affordable ? "" : "btn-ghost"}"
-                    data-buy="${esc(sticker.id)}" ${affordable ? "" : "disabled"}>
-              ${icon("star", "icon-star")} ${affordable ? `${sticker.cost} Punkte` : `Noch ${sticker.cost - balance} Punkte`}
-            </button>`;
-        }
-      } else if (earned) {
-        footer = `<span class="sticker-owned">${icon("check")} ${sticker.earnedAt ? `Gesammelt am ${esc(formatDate(sticker.earnedAt))}` : "Gesammelt"}</span>`;
-      } else {
-        footer = `
+      const footer = earned
+        ? `<span class="sticker-owned">${icon("check")} ${sticker.earnedAt ? `Gesammelt am ${esc(formatDate(sticker.earnedAt))}` : "Gesammelt"}</span>`
+        : `
           <div class="sticker-progress">
             <div class="sticker-progress-label">
               <span>${current}/${goal} ${goal === 1 ? "Schritt" : "Schritte"}</span>
@@ -74,7 +58,6 @@ export function renderStickers(main) {
               <div class="progress-fill" style="width:${progressPercent}%"></div>
             </div>
           </div>`;
-      }
 
       return `
         <article class="sticker-card ${earned ? "is-earned" : "is-locked"} sticker-${esc(sticker.category)}">
@@ -94,10 +77,10 @@ export function renderStickers(main) {
           <div class="sticker-hero-copy">
             <span class="sticker-hero-kicker">${icon("star")} Sammelalbum</span>
             <h1 id="sticker-title">Deine Sticker</h1>
-            <p>Jedes geübte Kapitel und jeder Erfolg bringt dich weiter. Mit deinen Extrapunkten holst du dir außerdem neue Lieblingssticker.</p>
+            <p>Jedes geübte Kapitel und jeder Erfolg bringt dich weiter. Alle Sticker verdienst du einfach beim Lernen.</p>
             <div class="sticker-hero-stats">
               <span><strong>${counts.earned}</strong><small>von ${counts.total} Stickern</small></span>
-              <span><strong>${balance}</strong><small>Punkte zum Tauschen</small></span>
+              <span><strong>${points}</strong><small>Punkte gesammelt</small></span>
             </div>
             <div class="sticker-hero-progress">
               <div class="sticker-progress-label">
@@ -115,7 +98,7 @@ export function renderStickers(main) {
 
         <div class="callout info mt-2">
           ${icon("info")}
-          <p class="mb-0"><strong>So geht's:</strong> Übe Wörter in einem Kapitel für Teil- und Komplett-Sticker, feiere Erfolge oder kaufe Shop-Sticker mit deinem Sticker-Guthaben. Deine Gesamtpunkte für Level bleiben dabei erhalten.</p>
+          <p class="mb-0"><strong>So geht's:</strong> Übe Wörter in einem Kapitel für Teil- und Komplett-Sticker und feiere Erfolge. Tippe oben auf deine Punkte, um zu sehen, welches Level wie viele Punkte braucht.</p>
         </div>
 
         <section aria-labelledby="sticker-list-title">
@@ -135,36 +118,6 @@ export function renderStickers(main) {
         filter = button.dataset.filter || "all";
         sfx.click();
         draw();
-      });
-    });
-
-    main.querySelectorAll("[data-buy]").forEach((button) => {
-      button.addEventListener("click", async () => {
-        if (button.disabled) return;
-        button.disabled = true;
-        sfx.click();
-        try {
-          const result = await learner.buySticker(button.dataset.buy);
-          if (!alive) return;
-          if (result.alreadyOwned) {
-            showToast("Dieser Sticker ist schon in deinem Album.", { iconName: "star" });
-            draw();
-            return;
-          }
-          sfx.celebrate();
-          confetti({ count: 45, originY: 0.4 });
-          showToast(`${result.sticker.icon} ${result.sticker.title} ist jetzt in deinem Album!`, {
-            type: "success",
-            iconName: "star",
-          });
-          draw();
-        } catch (error) {
-          showToast(error?.message || "Der Sticker konnte nicht gekauft werden.", {
-            type: "warn",
-            iconName: "info",
-          });
-          if (alive && button.isConnected) button.disabled = false;
-        }
       });
     });
   }

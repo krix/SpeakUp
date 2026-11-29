@@ -82,10 +82,9 @@ const DEFAULT_PROFILE = {
   practiceTime: {},
   badges: [],
   milestones: [],
-  // Sticker-Album: gesammelte Sticker und separates, ausgebbares Guthaben.
+  // Sticker-Album: automatisch verdiente Sticker. Es gibt nichts zu kaufen;
   // `points` bleibt die Lebenszeit-Punktzahl für Level und Meilensteine.
   stickers: [],
-  stickerPoints: 0,
   createdAt: null,
 };
 
@@ -135,10 +134,8 @@ function normalizeProfile(raw) {
   merged.mixSessions = Math.max(0, Number(merged.mixSessions) || 0);
   merged.daily.rewarded = Boolean(merged.daily.rewarded);
   merged.stickers = stickers.normalizeStickerEntries(merged.stickers);
-  // Bestehende Profile erhalten als Startguthaben ihre bisherigen Punkte.
-  merged.stickerPoints = raw && Object.prototype.hasOwnProperty.call(raw, "stickerPoints")
-    ? Math.max(0, Number(raw.stickerPoints) || 0)
-    : merged.points;
+  // Alte Shop-Sticker und das Kaufguthaben gibt es nicht mehr.
+  delete merged.stickerPoints;
 
   const practiceTime = {};
   const rawPracticeTime = merged.practiceTime && typeof merged.practiceTime === "object" ? merged.practiceTime : {};
@@ -703,8 +700,6 @@ export async function finishSession(summary) {
   const bonusPoints = Math.max(0, Math.round(summary.bonusPoints || 0));
   const pointsEarned = basePoints + bonusPoints;
   profile.points += pointsEarned;
-  // Sticker-Guthaben wächst mit, die Lebenszeit-Punktzahl bleibt für Level erhalten.
-  profile.stickerPoints = (profile.stickerPoints || 0) + pointsEarned;
   profile.totalAnswered += Math.max(0, summary.attempts || 0);
   profile.totalCorrect += Math.max(0, summary.correctAttempts || 0);
   profile.sessions += 1;
@@ -813,29 +808,6 @@ export async function syncStickers() {
 /** Alle Sticker mit Status für die Album-Ansicht. */
 export function getStickerStates() {
   return stickers.getStickerStates(stickerContext());
-}
-
-/**
- * Kauft einen Shop-Sticker aus dem separaten Sticker-Guthaben.
- * Gesamtpunkte und Level bleiben dadurch unverändert.
- */
-export async function buySticker(id) {
-  if (!profile) throw new Error("Das Profil ist noch nicht geladen.");
-  const sticker = stickers.getShopSticker(id);
-  if (!sticker) throw new Error("Diesen Sticker gibt es nicht.");
-  if ((profile.stickers || []).some((entry) => entry.id === sticker.id)) {
-    return { sticker, alreadyOwned: true, spent: 0 };
-  }
-  if ((profile.stickerPoints || 0) < sticker.cost) {
-    const missing = sticker.cost - (profile.stickerPoints || 0);
-    throw new Error(`Dir fehlen noch ${missing} Punkte für diesen Sticker.`);
-  }
-  profile.stickerPoints -= sticker.cost;
-  if (!Array.isArray(profile.stickers)) profile.stickers = [];
-  profile.stickers.push({ id: sticker.id, at: Date.now(), source: "shop" });
-  await persistProfile();
-  bus.emit("stickers:change", { sticker, spent: sticker.cost });
-  return { sticker, alreadyOwned: false, spent: sticker.cost };
 }
 
 export async function getSessions() {

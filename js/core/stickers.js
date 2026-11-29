@@ -5,10 +5,9 @@
  * Argumente übergeben. learner.js speichert die gesammelten Sticker im Profil
  * (`profile.stickers`), die Ansicht zeigt sie an.
  *
- * Es gibt drei Arten:
+ * Es gibt zwei Arten:
  *   lesson      – automatisch durch geübte/gemeisterte Wörter eines Kapitels
  *   achievement – automatisch durch Erfolge (Runden, Serie, Punkte, Level …)
- *   shop        – mit dem separaten Sticker-Guthaben gekauft
  */
 
 /** Stufen pro Kapitel. `min` begrenzt die benötigte Wortzahl nach oben. */
@@ -87,16 +86,6 @@ const ACHIEVEMENTS = [
   },
 ];
 
-/** Sticker, die mit dem verdienten Sticker-Guthaben gekauft werden können. */
-export const SHOP_STICKERS = [
-  { id: "shop:fox", icon: "🦊", title: "Fuchsfreund", description: "Ein flinker Begleiter für dein Album.", cost: 25 },
-  { id: "shop:bee", icon: "🐝", title: "Fleißige Biene", description: "Für alle, die gern üben.", cost: 40 },
-  { id: "shop:rocket", icon: "🚀", title: "Wort-Rakete", description: "Deine Wörter fliegen hoch hinaus.", cost: 60 },
-  { id: "shop:rainbow", icon: "🌈", title: "Regenbogen", description: "Ein bisschen Farbe für jeden Tag.", cost: 90 },
-  { id: "shop:castle", icon: "🏰", title: "Wort-Schloss", description: "Ein festes Haus für dein Wissen.", cost: 130 },
-  { id: "shop:crown", icon: "👑", title: "Lern-Krone", description: "Für echte Wortköniginnen und -könige.", cost: 200 },
-];
-
 const clampNumber = (value) => Math.max(0, Number(value) || 0);
 
 /** Bereinigt gespeicherte Sticker-Einträge (alte/unbekannte IDs werden verworfen). */
@@ -107,7 +96,7 @@ export function normalizeStickerEntries(raw) {
   for (const item of raw) {
     const id = typeof item?.id === "string" ? item.id.trim() : "";
     if (!id || seen.has(id)) continue;
-    if (!/^(lesson|achievement|shop):/.test(id) || id.length > 120) continue;
+    if (!/^(lesson|achievement):/.test(id) || id.length > 120) continue;
     seen.add(id);
     entries.push({
       id,
@@ -117,11 +106,6 @@ export function normalizeStickerEntries(raw) {
     if (entries.length >= 300) break;
   }
   return entries;
-}
-
-/** Sucht einen kaufbaren Sticker anhand seiner ID. */
-export function getShopSticker(id) {
-  return SHOP_STICKERS.find((sticker) => sticker.id === id) || null;
 }
 
 /** Baut alle automatisch verdienbaren Sticker mit aktuellem Stand. */
@@ -218,20 +202,6 @@ export function getStickerStates(ctx) {
     });
   }
 
-  for (const sticker of SHOP_STICKERS) {
-    const entry = owned.get(sticker.id);
-    states.push({
-      ...sticker,
-      category: "shop",
-      source: "shop",
-      goal: 1,
-      current: entry ? 1 : 0,
-      earned: Boolean(entry),
-      earnedAt: entry?.at || null,
-      isMet: Boolean(entry),
-    });
-  }
-
   return states;
 }
 
@@ -240,12 +210,10 @@ export function getStickerCounts(states) {
   let earned = 0;
   let lessons = 0;
   let achievements = 0;
-  let shop = 0;
   for (const sticker of states) {
     if (sticker.earned) earned++;
     if (sticker.category === "lesson") lessons++;
     else if (sticker.category === "achievement") achievements++;
-    else shop++;
   }
-  return { earned, total: states.length, lessons, achievements, shop };
+  return { earned, total: states.length, lessons, achievements };
 }

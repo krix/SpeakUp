@@ -161,11 +161,14 @@ button { cursor: pointer; }
 .points-chip {
   display: inline-flex; align-items: center; gap: 6px;
   min-height: 44px; padding: 0 14px;
-  border-radius: var(--r-pill);
+  border: 0; border-radius: var(--r-pill);
   background: var(--c-accent); color: var(--c-accent-ink);
-  font-weight: 900; font-size: 1.02rem;
-  box-shadow: 0 3px 0 #D9A300;
+  font-family: inherit; font-weight: 900; font-size: 1.02rem;
+  box-shadow: 0 3px 0 #D9A300; cursor: pointer;
 }
+.points-chip:hover { filter: brightness(1.05); }
+.points-chip:active { transform: translateY(1px); box-shadow: 0 2px 0 #D9A300; }
+.points-chip:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
 .points-chip .icon { width: 19px; height: 19px; }
 .points-chip.bump { animation: bump .35s var(--ease-pop); }
 
@@ -846,7 +849,8 @@ main:focus:not(:focus-visible) { outline: none; }
 .sticker-hero-stats strong { font-size: 1.3rem; }
 .sticker-hero-stats small { color: rgba(255, 255, 255, .88); font-weight: 800; }
 .sticker-hero-progress { display: grid; gap: 6px; max-width: 360px; margin-top: 14px; }
-.sticker-hero-progress .progress-track { background: rgba(255, 255, 255, .22); }
+.sticker-hero-progress .sticker-progress-label { color: #fff; text-shadow: 0 1px 2px rgba(20, 10, 60, .35); }
+.sticker-hero-progress .progress-track { background: rgba(255, 255, 255, .28); }
 .sticker-hero-progress .progress-fill { background: var(--c-accent); }
 .sticker-hero-art { position: relative; z-index: 1; display: flex; align-items: center; font-size: clamp(2rem, 6vw, 3.2rem); filter: drop-shadow(0 6px 14px rgba(20, 10, 60, .25)); }
 .sticker-hero-art span:nth-child(2) { transform: translateY(-18px); }
@@ -874,7 +878,6 @@ main:focus:not(:focus-visible) { outline: none; }
   border-radius: 24px; background: #F4F0E7; font-size: 2.4rem; transform: rotate(-4deg); filter: grayscale(1); opacity: .55;
 }
 .sticker-card.is-earned .sticker-art { background: var(--c-accent); filter: none; opacity: 1; transform: rotate(0); }
-.sticker-shop .sticker-art { background: var(--c-blue-soft); }
 .sticker-body { display: grid; gap: 4px; text-align: center; }
 .sticker-tag { justify-self: center; padding: 2px 8px; border-radius: var(--r-pill); background: var(--c-primary-soft); color: var(--c-primary); font-size: .68rem; font-weight: 900; letter-spacing: .05em; text-transform: uppercase; }
 .sticker-card strong { font-size: .96rem; line-height: 1.2; }
@@ -885,8 +888,6 @@ main:focus:not(:focus-visible) { outline: none; }
 .sticker-progress-label { display: flex; justify-content: space-between; gap: 8px; color: var(--c-muted); font-size: .72rem; font-weight: 900; }
 .sticker-owned { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 38px; color: var(--c-green); font-size: .78rem; font-weight: 900; }
 .sticker-owned .icon { width: 16px; height: 16px; }
-.sticker-card .btn { width: 100%; }
-.sticker-card .btn[disabled] { opacity: .75; box-shadow: none; }
 
 /* Kleine Sticker-Belohnung im Ergebnis einer Lernrunde. */
 .sticker-rewards { margin: 14px 0; padding: 12px; border: 2px solid var(--c-accent); border-radius: var(--r-lg); background: linear-gradient(180deg, #FFFDF4, #FFF0B8); }
@@ -1191,6 +1192,45 @@ table.preview .select-col { width: 56px; text-align: center; }
 .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .modal-actions .grow { flex: 1; }
 .modal-close { margin: -8px -8px 0 0; }
+
+/* Level-Übersicht nach einem Tipp auf die Punkte in der Kopfzeile. */
+.levels-modal .modal-body { max-height: min(58dvh, 500px); overflow-y: auto; padding-right: 4px; }
+.level-now {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 12px;
+  border: 1px solid var(--c-line); border-radius: var(--r-lg);
+  background: linear-gradient(135deg, #F1EBFF, #FFF6E4);
+}
+.level-now-badge {
+  display: grid; place-items: center; flex: none; width: 66px; height: 66px;
+  border-radius: 20px; background: var(--c-accent); color: var(--c-accent-ink); line-height: 1;
+}
+.level-now-badge small { font-size: .58rem; letter-spacing: .06em; text-transform: uppercase; }
+.level-now-badge strong { font-size: 1.65rem; }
+.level-now-copy { min-width: 0; }
+.level-now-copy strong { display: block; font-size: 1.02rem; }
+.level-now-copy span { display: block; color: var(--c-ink-soft); font-size: .82rem; font-weight: 700; }
+.level-list-head {
+  display: grid; grid-template-columns: 32px 1fr auto; gap: 10px;
+  margin: 14px 0 8px; color: var(--c-muted); font-size: .76rem; font-weight: 900;
+  letter-spacing: .04em; text-transform: uppercase;
+}
+.level-list-head span:first-child { grid-column: 2; }
+.level-list-head span:last-child { grid-column: 3; text-align: right; }
+.level-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.level-row {
+  display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 10px;
+  padding: 10px 12px; border: 1px solid var(--c-line); border-radius: var(--r-md); background: #fff;
+}
+.level-row.is-done { border-color: #BDEBD1; background: var(--c-green-soft); }
+.level-row.is-current { border-color: var(--c-primary); background: var(--c-primary-soft); box-shadow: inset 0 0 0 1px var(--c-primary); }
+.level-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--c-surface-2); color: var(--c-muted); font-weight: 900; }
+.level-row.is-done .level-mark { background: var(--c-green); color: #fff; }
+.level-row.is-current .level-mark { background: var(--c-primary); color: #fff; }
+.level-mark .icon { width: 18px; height: 18px; }
+.level-row-main { min-width: 0; }
+.level-row-main strong { display: block; font-size: .9rem; }
+.level-row-main small { display: block; color: var(--c-muted); font-size: .75rem; font-weight: 700; }
+.level-row-points { color: var(--c-primary); font-size: .82rem; font-weight: 900; text-align: right; white-space: nowrap; }
 
 .consent-hero { text-align: center; margin-bottom: 18px; }
 .consent-hero .mascot-small { width: 96px; margin: 0 auto; }

@@ -65,7 +65,6 @@ export function renderHome(main) {
     console.warn("[home] Mini-Statistik konnte nicht berechnet werden", e);
   }
   const stickerCounts = getStickerCounts(learner.getStickerStates());
-  const stickerBalance = Math.max(0, Number(profile.stickerPoints) || 0);
 
   const modeCards = MODES.map(
     (item) => `
@@ -178,7 +177,7 @@ export function renderHome(main) {
         <span class="sticker-teaser-art" aria-hidden="true">🎁</span>
         <span class="sticker-teaser-main">
           <strong>Sticker-Album</strong>
-          <small>${stickerCounts.earned} von ${stickerCounts.total} Stickern gesammelt · ${stickerBalance} Punkte zum Tauschen</small>
+          <small>${stickerCounts.earned} von ${stickerCounts.total} Stickern gesammelt</small>
         </span>
         <span class="go">Ansehen ${icon("forward")}</span>
       </a>
