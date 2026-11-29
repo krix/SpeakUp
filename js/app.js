@@ -3,7 +3,7 @@
  *
  * Aufgaben:
  *   - Datenbank, Vokabeln und Lernprofil laden
- *   - Hash-Routing (#/home, #/lernen, #/fortschritt, #/eltern, #/ueber)
+ *   - Hash-Routing (#/home, #/lernen, #/fortschritt, #/sticker, #/eltern, #/ueber)
  *   - Kopfzeile (Punkte, Ton) und Tabbar synchron halten
  *   - Service Worker, Update-Hinweis und Online-Status
  *   - Datenschutz-Hinweis beim allerersten Start
@@ -29,6 +29,7 @@ import {
 import { renderHome } from "./views/home.js";
 import { renderSession } from "./views/session.js";
 import { renderProgress } from "./views/progress.js";
+import { renderStickers } from "./views/stickers.js";
 import { renderParent } from "./views/parent.js";
 import { renderAbout } from "./views/about.js";
 import { showConsentModal } from "./views/onboarding.js";
@@ -41,6 +42,7 @@ const ROUTES = {
   home: { render: renderHome, title: "Lernen", tab: "home" },
   lernen: { render: renderSession, title: "Lernrunde", tab: null },
   fortschritt: { render: renderProgress, title: "Fortschritt", tab: "progress" },
+  sticker: { render: renderStickers, title: "Sticker-Album", tab: "sticker" },
   eltern: { render: renderParent, title: "Elternbereich", tab: "parent" },
   ueber: { render: renderAbout, title: "Über SpeakUp", tab: "about" },
 };
@@ -233,6 +235,13 @@ function wireNavigation() {
   });
   bus.on("progress:change", () => syncPoints());
 
+  // Neue oder gelöschte Wörter können Kapitel-Sticker auslösen.
+  bus.on("library:change", () => {
+    learner.syncStickers().catch((error) => {
+      console.warn("[app] Sticker nach Bibliotheksänderung nicht geprüft", error);
+    });
+  });
+
   // Ansichten können einen vollständigen Neuaufbau anfordern, ohne den
   // Router zu kennen. So werden Ereignis-Listener zuverlässig ersetzt.
   bus.on("route:refresh", () => renderRoute({ force: true }));
@@ -301,6 +310,13 @@ async function boot() {
     }
     if ((info.removedWordIds || []).length) {
       await learner.pruneProgress(library.getAllWords().map((word) => word.id));
+    }
+
+    // Kapitel-Sticker auch für bereits geübte Wörter nachträglich vergeben.
+    try {
+      await learner.syncStickers();
+    } catch (error) {
+      console.warn("[app] Sticker beim Start nicht geprüft", error);
     }
 
     // Bestehende Daten als erstes Profil übernehmen bzw. Profilstand laden.

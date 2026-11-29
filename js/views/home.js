@@ -2,6 +2,7 @@
 import * as library from "../core/library.js";
 import * as learner from "../core/learner.js";
 import * as profiles from "../core/profiles.js";
+import { getStickerCounts } from "../core/stickers.js";
 import bus from "../core/bus.js";
 import { icon, esc, showToast } from "../ui/dom.js";
 import { mascot, MASCOT_LINES, randomLine } from "../ui/mascot.js";
@@ -63,6 +64,8 @@ export function renderHome(main) {
   } catch (e) {
     console.warn("[home] Mini-Statistik konnte nicht berechnet werden", e);
   }
+  const stickerCounts = getStickerCounts(learner.getStickerStates());
+  const stickerBalance = Math.max(0, Number(profile.stickerPoints) || 0);
 
   const modeCards = MODES.map(
     (item) => `
@@ -170,6 +173,15 @@ export function renderHome(main) {
         <div class="mini-stat"><strong>${dueNow}</strong><span>fällig</span></div>
         <div class="mini-stat"><strong>${accuracyPct === null ? "–" : `${accuracyPct}%`}</strong><span>Trefferquote</span></div>
       </section>
+
+      <a class="sticker-teaser" href="#/sticker" aria-label="Sticker-Album öffnen">
+        <span class="sticker-teaser-art" aria-hidden="true">🎁</span>
+        <span class="sticker-teaser-main">
+          <strong>Sticker-Album</strong>
+          <small>${stickerCounts.earned} von ${stickerCounts.total} Stickern gesammelt · ${stickerBalance} Punkte zum Tauschen</small>
+        </span>
+        <span class="go">Ansehen ${icon("forward")}</span>
+      </a>
 
       ${!learner.canUseOnlineFeatures() ? `
         <div class="callout warn mt-2">

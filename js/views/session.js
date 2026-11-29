@@ -1557,6 +1557,22 @@ function runRound(main, config, onRestart) {
             </div>`);
           sfx.badge();
         }
+        if (result.newStickers?.length) {
+          parts.push(`
+            <div class="sticker-rewards">
+              <div class="sticker-rewards-title">${icon("star", "icon-star")} Neue Sticker für dich!</div>
+              <div class="sticker-reward-grid">
+                ${result.newStickers.map((sticker) => `
+                  <span class="sticker-reward">
+                    <span class="sticker-reward-icon" aria-hidden="true">${esc(sticker.icon)}</span>
+                    <strong>${esc(sticker.title)}</strong>
+                    <small>${esc(sticker.description)}</small>
+                  </span>`).join("")}
+              </div>
+              <a class="btn btn-small mt-2" href="#/sticker">${icon("forward")} Zum Sticker-Album</a>
+            </div>`);
+          sfx.badge();
+        }
         parts.push(`
           <button type="button" class="wheel-card" data-action="wheel">
             <span class="wheel-card-icon" aria-hidden="true">🎡</span>

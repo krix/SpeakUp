@@ -10,7 +10,7 @@
  * Beim Aktualisieren wird der neue Worker erst nach einer Nutzer-Bestätigung
  * aktiv (SKIP_WAITING). So bleibt eine laufende Lernrunde ununterbrochen.
  */
-const APP_VERSION = "1.7.30";
+const APP_VERSION = "1.7.31";
 const SHELL_CACHE = `speakup-shell-v${APP_VERSION}`;
 const DATA_CACHE = `speakup-data-v${APP_VERSION}`;
 
@@ -45,6 +45,7 @@ const PRECACHE = [
   "./js/core/secrets.js",
   "./js/core/speech.js",
   "./js/core/speech-cloud.js",
+  "./js/core/stickers.js",
   "./js/core/transfer.js",
   "./js/core/tts.js",
   "./js/core/westermann.js",
@@ -63,6 +64,7 @@ const PRECACHE = [
   "./js/views/parent.js",
   "./js/views/progress.js",
   "./js/views/session.js",
+  "./js/views/stickers.js",
   "./data/index.json",
   "./data/schule.csv",
   "./data/zuhause.csv",
