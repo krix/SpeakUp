@@ -2,18 +2,6 @@
 import * as learner from "../core/learner.js";
 import { getStickerCounts } from "../core/stickers.js";
 import { icon, esc, showToast, formatDate, attachImageFallbacks } from "../ui/dom.js";
-import { sfx } from "../ui/sfx.js";
-
-const FILTERS = [
-  { id: "all", label: "Alle" },
-  { id: "lesson", label: "Kapitel" },
-  { id: "achievement", label: "Erfolge" },
-];
-
-const CATEGORY_LABELS = {
-  lesson: "Kapitel",
-  achievement: "Erfolg",
-};
 
 /** Stabile, leicht unterschiedliche Drehungen – wie von Hand aufgeklebt. */
 const TILT_STEPS = [-2.4, 1.6, -1.2, 2.1, -1.8, 1.1];
@@ -30,22 +18,77 @@ function stickerTilt(id) {
   return TILT_STEPS[stickerSeed(id) % TILT_STEPS.length];
 }
 
-function stickerArt(sticker, earned) {
-  const seed = stickerSeed(sticker.id);
+function stickerArt(sticker) {
   const tilt = stickerTilt(sticker.id);
-  const tapeTilt = ((seed % 7) - 3) * 1.1;
-  const tapeShift = ((seed % 5) - 2) * 3;
 
   return `
-    <div class="sticker-art" style="--tilt:${tilt}deg; --tape-tilt:${tapeTilt.toFixed(1)}deg; --tape-x:${tapeShift}px" aria-hidden="true">
-      ${sticker.art ? `<img src="${esc(sticker.art)}" alt="" loading="lazy" decoding="async" data-fallback-image>` : ""}
+    <div class="sticker-art" style="--tilt:${tilt}deg" aria-hidden="true">
+      ${sticker.art ? `<img src="${esc(sticker.art)}" alt="" width="512" height="512" loading="lazy" decoding="async" data-fallback-image>` : ""}
       <span class="sticker-art-fallback" data-fallback${sticker.art ? " hidden" : ""}>${esc(sticker.icon)}</span>
-      ${earned ? '<span class="sticker-tape"></span>' : ""}
     </div>`;
 }
 
+function stickerDisplayTitle(sticker) {
+  if (sticker.category !== "lesson" || !sticker.themeName) return sticker.title;
+  const prefix = `${sticker.themeName}: `;
+  return sticker.title.startsWith(prefix) ? sticker.title.slice(prefix.length) : sticker.title;
+}
+
+function stickerCard(sticker) {
+  const earned = Boolean(sticker.earned);
+  const goal = Math.max(1, Number(sticker.goal) || 1);
+  const current = Math.min(goal, Math.max(0, Number(sticker.current) || 0));
+  const remaining = Math.max(0, goal - current);
+  const progressPercent = Math.round((current / goal) * 100);
+
+  const footer = earned
+    ? `<span class="sticker-owned">${icon("check")} ${sticker.earnedAt ? `Gesammelt am ${esc(formatDate(sticker.earnedAt))}` : "Gesammelt"}</span>`
+    : `
+      <div class="sticker-progress">
+        <div class="sticker-progress-label">
+          <span>${current}/${goal} ${goal === 1 ? "Schritt" : "Schritte"}</span>
+          <span>Noch ${remaining}</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuenow="${progressPercent}"
+             aria-valuemin="0" aria-valuemax="100"
+             aria-label="Fortschritt für ${esc(sticker.title)}">
+          <div class="progress-fill" style="width:${progressPercent}%"></div>
+        </div>
+      </div>`;
+
+  return `
+    <article class="sticker-card ${earned ? "is-earned" : "is-locked"} sticker-${esc(sticker.category)}">
+      ${stickerArt(sticker)}
+      <div class="sticker-body">
+        <strong>${esc(stickerDisplayTitle(sticker))}</strong>
+        <small>${esc(sticker.description)}</small>
+        <div class="sticker-footer">${footer}</div>
+      </div>
+    </article>`;
+}
+
+function countEarned(stickers) {
+  return stickers.filter((sticker) => sticker.earned).length;
+}
+
+function groupLessons(lessons) {
+  const groups = new Map();
+  for (const sticker of lessons) {
+    const id = sticker.themeId || "kapitel";
+    if (!groups.has(id)) {
+      groups.set(id, {
+        id,
+        name: sticker.themeName || "Kapitel",
+        emoji: sticker.themeEmoji || "📚",
+        stickers: [],
+      });
+    }
+    groups.get(id).stickers.push(sticker);
+  }
+  return [...groups.values()];
+}
+
 export function renderStickers(main) {
-  let filter = "all";
   let alive = true;
 
   function draw() {
@@ -54,51 +97,20 @@ export function renderStickers(main) {
     const counts = getStickerCounts(states);
     const points = Math.max(0, Number(profile?.points) || 0);
     const percent = counts.total ? Math.round((counts.earned / counts.total) * 100) : 0;
-    const visible = filter === "all" ? states : states.filter((sticker) => sticker.category === filter);
+    const lessons = states.filter((sticker) => sticker.category === "lesson");
+    const achievements = states.filter((sticker) => sticker.category === "achievement");
+    const chapters = groupLessons(lessons);
 
-    const filterButtons = FILTERS.map((item) => {
-      const total = item.id === "all" ? counts.total : counts[item.id] || 0;
-      return `
-        <button type="button" class="chip ${filter === item.id ? "is-active" : ""}"
-                data-filter="${item.id}" aria-pressed="${filter === item.id}">
-          ${esc(item.label)} <span>${total}</span>
-        </button>`;
-    }).join("");
-
-    const cards = visible.map((sticker) => {
-      const earned = Boolean(sticker.earned);
-      const goal = Math.max(1, Number(sticker.goal) || 1);
-      const current = Math.min(goal, Math.max(0, Number(sticker.current) || 0));
-      const remaining = Math.max(0, goal - current);
-      const progressPercent = Math.round((current / goal) * 100);
-      const category = CATEGORY_LABELS[sticker.category] || "Sticker";
-
-      const footer = earned
-        ? `<span class="sticker-owned">${icon("check")} ${sticker.earnedAt ? `Gesammelt am ${esc(formatDate(sticker.earnedAt))}` : "Gesammelt"}</span>`
-        : `
-          <div class="sticker-progress">
-            <div class="sticker-progress-label">
-              <span>${current}/${goal} ${goal === 1 ? "Schritt" : "Schritte"}</span>
-              <span>Noch ${remaining}</span>
-            </div>
-            <div class="progress-track" role="progressbar" aria-valuenow="${progressPercent}"
-                 aria-valuemin="0" aria-valuemax="100"
-                 aria-label="Fortschritt für ${esc(sticker.title)}">
-              <div class="progress-fill" style="width:${progressPercent}%"></div>
-            </div>
-          </div>`;
-
-      return `
-        <article class="sticker-card ${earned ? "is-earned" : "is-locked"} sticker-${esc(sticker.category)}">
-          ${stickerArt(sticker, earned)}
-          <div class="sticker-body">
-            <span class="sticker-tag">${esc(category)}</span>
-            <strong>${esc(sticker.title)}</strong>
-            <small>${esc(sticker.description)}</small>
-          </div>
-          <div class="sticker-footer">${footer}</div>
-        </article>`;
-    }).join("");
+    const chapterMarkup = chapters.map((chapter) => `
+      <section class="sticker-chapter">
+        <div class="sticker-chapter-head">
+          <h4><span class="sticker-chapter-emoji" aria-hidden="true">${esc(chapter.emoji)}</span> ${esc(chapter.name)}</h4>
+          <span>${countEarned(chapter.stickers)}/${chapter.stickers.length} gesammelt</span>
+        </div>
+        <div class="sticker-grid">
+          ${chapter.stickers.map(stickerCard).join("")}
+        </div>
+      </section>`).join("");
 
     main.innerHTML = `
       <div class="sticker-page">
@@ -132,27 +144,36 @@ export function renderStickers(main) {
           <p class="mb-0"><strong>So geht's:</strong> Übe Wörter in einem Kapitel für Teil- und Komplett-Sticker und feiere Erfolge. Tippe oben auf deine Punkte, um zu sehen, welches Level wie viele Punkte braucht.</p>
         </div>
 
-        <section aria-labelledby="sticker-list-title">
+        <section class="sticker-collection" aria-labelledby="sticker-list-title">
           <div class="section-head">
             <h2 id="sticker-list-title">Mein Album</h2>
             <p>${counts.earned} gesammelt · ${Math.max(0, counts.total - counts.earned)} noch zu schaffen</p>
           </div>
-          <div class="chip-row" role="group" aria-label="Sticker filtern">${filterButtons}</div>
-          <div class="sticker-grid">
-            ${cards || `<div class="card center muted">In dieser Kategorie gibt es noch keine Sticker.</div>`}
+          <div class="sticker-scroll" tabindex="0" aria-labelledby="sticker-list-title">
+            <section class="sticker-group" aria-labelledby="sticker-lessons-title">
+              <div class="sticker-group-head">
+                <h3 id="sticker-lessons-title">Kapitel</h3>
+                <span>${countEarned(lessons)}/${lessons.length} gesammelt</span>
+              </div>
+              <div class="sticker-chapters">
+                ${chapterMarkup || `<div class="card center muted">Sobald du Wörter übst, erscheinen hier deine Kapitel-Sticker.</div>`}
+              </div>
+            </section>
+
+            <section class="sticker-group" aria-labelledby="sticker-achievements-title">
+              <div class="sticker-group-head">
+                <h3 id="sticker-achievements-title">Erfolge</h3>
+                <span>${countEarned(achievements)}/${achievements.length} gesammelt</span>
+              </div>
+              <div class="sticker-grid">
+                ${achievements.map(stickerCard).join("") || `<div class="card center muted">Noch keine Erfolgs-Sticker verfügbar.</div>`}
+              </div>
+            </section>
           </div>
         </section>
       </div>`;
 
     attachImageFallbacks(main);
-
-    main.querySelectorAll("[data-filter]").forEach((button) => {
-      button.addEventListener("click", () => {
-        filter = button.dataset.filter || "all";
-        sfx.click();
-        draw();
-      });
-    });
   }
 
   draw();

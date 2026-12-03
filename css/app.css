@@ -871,47 +871,41 @@ main:focus:not(:focus-visible) { outline: none; }
 .chip-row .chip.is-active { border-color: var(--c-primary); background: var(--c-primary); color: #fff; }
 .chip-row .chip.is-active span { background: rgba(255, 255, 255, .2); color: #fff; }
 
-.sticker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); grid-auto-rows: max-content; gap: 18px; }
-.sticker-card {
-  position: relative;
-  display: flex; flex-direction: column; gap: 10px; min-height: 296px; padding: 18px 16px 16px;
-  border: 1px solid var(--c-line); border-radius: 24px;
-  background:
-    radial-gradient(circle at 18% 16%, rgba(255, 255, 255, .95) 0 1.5px, transparent 2.5px),
-    linear-gradient(180deg, #FFFDF8, #FFF7E8);
-  box-shadow: 0 2px 0 #E8DCC8, 0 12px 24px rgba(36, 31, 69, .06);
-}
-.sticker-card.is-earned {
-  border-color: #EBD08A;
-  background:
-    radial-gradient(circle at 18% 16%, rgba(255, 255, 255, .95) 0 1.5px, transparent 2.5px),
-    linear-gradient(180deg, #FFFDF4, #FFF4C9);
-  box-shadow: 0 2px 0 #EBD08A, 0 14px 28px rgba(122, 91, 0, .1);
-}
+.sticker-scroll { display: grid; gap: 20px; }
+.sticker-group { display: grid; gap: 10px; }
+.sticker-group + .sticker-group { padding-top: 18px; border-top: 2px dashed var(--c-line); }
+.sticker-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sticker-group-head h3 { margin: 0; font-size: 1.1rem; }
+.sticker-group-head span { color: var(--c-muted); font-size: .78rem; font-weight: 900; white-space: nowrap; }
+.sticker-chapters { display: grid; gap: 18px; }
+.sticker-chapter { display: grid; gap: 10px; }
+.sticker-chapter-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--c-line); }
+.sticker-chapter-head h4 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: .98rem; }
+.sticker-chapter-emoji { font-size: 1.2rem; line-height: 1; }
+.sticker-chapter-head span { color: var(--c-muted); font-size: .74rem; font-weight: 900; white-space: nowrap; }
+.sticker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); grid-auto-rows: max-content; gap: 18px 16px; align-items: start; }
+.sticker-card { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .sticker-art {
   position: relative; display: grid; place-items: center; flex: none;
-  width: min(100%, 166px); height: 166px; margin: 2px auto 8px;
+  width: min(100%, 220px); aspect-ratio: 1; margin: 0 auto;
   font-size: 2.4rem; transform: rotate(var(--tilt, 0deg));
   transition: transform .24s var(--ease-pop);
 }
 .sticker-art img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.sticker-art-fallback { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 24px; background: #F4F0E7; }
-.sticker-card.is-locked .sticker-art { filter: grayscale(1) contrast(.82); opacity: .32; transform: rotate(calc(var(--tilt, 0deg) * .55)); }
-.sticker-card.is-earned:hover .sticker-art { transform: rotate(var(--tilt, 0deg)) translateY(-3px) scale(1.025); }
-.sticker-tape {
-  position: absolute; top: 2px; left: 50%; z-index: 2; width: 58px; height: 16px; border-radius: 2px;
-  background: linear-gradient(100deg, rgba(255, 255, 255, .35), rgba(255, 244, 199, .82) 28%, rgba(255, 255, 255, .44) 58%, rgba(255, 235, 170, .8));
-  border: 1px solid rgba(255, 255, 255, .5);
-  box-shadow: 0 1px 2px rgba(36, 31, 69, .06);
-  transform: translateX(calc(-50% + var(--tape-x, 0px))) rotate(var(--tape-tilt, 5deg));
-  pointer-events: none;
+.sticker-art-fallback { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 26px; background: #F4F0E7; }
+.sticker-card.is-locked .sticker-art { filter: grayscale(1) contrast(.85); opacity: .28; transform: rotate(calc(var(--tilt, 0deg) * .45)); }
+.sticker-card.is-earned:hover .sticker-art { transform: rotate(var(--tilt, 0deg)) translateY(-4px) scale(1.03); }
+.sticker-body {
+  display: grid; gap: 4px; padding: 11px 13px 12px;
+  border: 1px solid var(--c-line); border-radius: 18px;
+  background: rgba(255, 255, 255, .72);
+  text-align: center; box-shadow: 0 2px 0 rgba(220, 205, 184, .5);
 }
-.sticker-body { display: grid; gap: 4px; text-align: center; }
-.sticker-tag { justify-self: center; padding: 2px 8px; border-radius: var(--r-pill); background: var(--c-primary-soft); color: var(--c-primary); font-size: .68rem; font-weight: 900; letter-spacing: .05em; text-transform: uppercase; }
-.sticker-card strong { font-size: 1rem; line-height: 1.2; }
+.sticker-card.is-earned .sticker-body { border-color: #EBD08A; background: linear-gradient(180deg, #FFFDF4, #FFF8DF); box-shadow: 0 2px 0 #EBD08A; }
+.sticker-card strong { font-size: .98rem; line-height: 1.2; }
 .sticker-card small { color: var(--c-muted); font-size: .76rem; font-weight: 600; line-height: 1.35; }
 .sticker-card.is-earned small { color: #7A5B00; }
-.sticker-footer { margin-top: auto; }
+.sticker-footer { margin-top: 7px; }
 .sticker-progress { display: grid; gap: 5px; }
 .sticker-progress-label { display: flex; justify-content: space-between; gap: 8px; color: var(--c-muted); font-size: .72rem; font-weight: 900; }
 .sticker-owned { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 38px; color: var(--c-green); font-size: .78rem; font-weight: 900; }
@@ -946,10 +940,14 @@ main:focus:not(:focus-visible) { outline: none; }
   .sticker-hero-sticker:nth-child(1) { left: 4%; top: 24%; }
   .sticker-hero-sticker:nth-child(2) { left: 36%; top: 0; width: 100px; }
   .sticker-hero-sticker:nth-child(3) { right: 2%; bottom: 4%; }
-  .sticker-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
-  .sticker-card { min-height: 270px; padding: 16px 12px 12px; }
-  .sticker-art { width: min(100%, 136px); height: 136px; font-size: 2rem; }
-  .sticker-tape { width: 50px; height: 14px; }
+  .sticker-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px 10px; }
+  .sticker-card { min-height: 0; gap: 9px; }
+  .sticker-art { width: min(100%, 170px); font-size: 2rem; }
+  .sticker-body { padding: 9px 10px 10px; border-radius: 16px; }
+  .sticker-card strong { font-size: .92rem; }
+  .sticker-card small { font-size: .72rem; }
+  .sticker-group-head h3 { font-size: 1.02rem; }
+  .sticker-chapters { gap: 16px; }
   .sticker-reward-icon { width: 48px; height: 48px; }
 }
 
@@ -1662,23 +1660,25 @@ table.preview .select-col { width: 56px; text-align: center; }
   .sticker-hero-stats strong { font-size: 1.05rem; }
   .sticker-hero-progress { margin-top: 6px; max-width: 300px; }
   .sticker-page > .callout { grid-column: 2; grid-row: 1; align-self: start; margin: 0; padding: 6px 9px; font-size: .78rem; }
-  .sticker-page > section[aria-labelledby="sticker-list-title"] {
+  .sticker-page > .sticker-collection {
     grid-column: 2; grid-row: 2;
     display: flex; flex-direction: column; min-height: 0;
   }
   .sticker-page .section-head { margin: 0 0 4px; }
-  .sticker-page .chip-row { flex: none; margin-bottom: 6px; }
-  .sticker-grid {
+  .sticker-scroll {
     flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start;
-    grid-auto-rows: max-content;
-    padding: 2px 6px 8px 2px;
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    gap: 14px;
+    padding: 2px 6px 10px 2px;
   }
-  .sticker-card { min-height: 250px; padding: 12px 12px 10px; gap: 8px; }
-  .sticker-art { width: min(100%, 128px); height: 128px; margin-bottom: 4px; }
+  .sticker-grid {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 14px 12px;
+  }
+  .sticker-art { width: min(100%, 200px); }
+  .sticker-card { min-height: 0; gap: 10px; }
   .sticker-card strong { font-size: .92rem; }
   .sticker-card small { font-size: .72rem; }
+  .sticker-group-head h3 { font-size: 1.02rem; }
+  .sticker-chapter-head h4 { font-size: .94rem; }
 
   /* Elternbereich: Panels nebeneinander, lange Tabellen intern begrenzt */
   .parent-tabs { margin-bottom: 8px; padding: 2px 0 6px; gap: 6px; }

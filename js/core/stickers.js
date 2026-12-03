@@ -240,6 +240,8 @@ export function buildEarnableStickers(ctx) {
         category: "lesson",
         source: "lesson",
         themeId: theme.id,
+        themeName: theme.name,
+        themeEmoji: theme.emoji || "📚",
         icon: tier.icon,
         art: LESSON_ART[tier.key] || "",
         title: `${theme.name}: ${tier.title}`,
