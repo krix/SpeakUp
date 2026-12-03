@@ -68,6 +68,24 @@ export function icon(name, className = "") {
   return `<svg class="icon ${className}" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`;
 }
 
+/**
+ * Zeigt den vorbereiteten Ersatzinhalt, wenn ein Sticker-Bild nicht geladen
+ * werden kann. Das Bild trägt `data-fallback-image`, der Ersatz im selben
+ * Elternelement `data-fallback`. So bleibt das Album auch ohne Bilddateien
+ * lesbar und die Emoji-Bedeutung geht nicht verloren.
+ */
+export function attachImageFallbacks(root = document) {
+  root.querySelectorAll("img[data-fallback-image]").forEach((image) => {
+    const fallback = image.parentElement?.querySelector("[data-fallback]");
+    const showFallback = () => {
+      image.hidden = true;
+      if (fallback) fallback.hidden = false;
+    };
+    image.addEventListener("error", showFallback, { once: true });
+    if (image.complete && image.naturalWidth === 0) showFallback();
+  });
+}
+
 export function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs || {})) {

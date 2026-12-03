@@ -10,7 +10,7 @@
  * Beim Aktualisieren wird der neue Worker erst nach einer Nutzer-Bestätigung
  * aktiv (SKIP_WAITING). So bleibt eine laufende Lernrunde ununterbrochen.
  */
-const APP_VERSION = "1.7.33";
+const APP_VERSION = "1.7.34";
 const SHELL_CACHE = `speakup-shell-v${APP_VERSION}`;
 const DATA_CACHE = `speakup-data-v${APP_VERSION}`;
 
@@ -21,6 +21,27 @@ const PRECACHE = [
   "./css/app.css",
   "./assets/fonts/nunito-latin.woff2",
   "./assets/fonts/nunito-latin-ext.woff2",
+  "./assets/stickers/alles-gemeistert.webp",
+  "./assets/stickers/box-5-profi.webp",
+  "./assets/stickers/drei-tage-dabei.webp",
+  "./assets/stickers/englisch-profi.webp",
+  "./assets/stickers/erste-runde.webp",
+  "./assets/stickers/erste-schritte.webp",
+  "./assets/stickers/fehlerfrei.webp",
+  "./assets/stickers/fleissig-gelernt.webp",
+  "./assets/stickers/fleissige-feder.webp",
+  "./assets/stickers/fuenfmal-fehlerfrei.webp",
+  "./assets/stickers/grosser-wortschatz.webp",
+  "./assets/stickers/hundert-geschafft.webp",
+  "./assets/stickers/hundert-treffer.webp",
+  "./assets/stickers/kapitel-komplett.webp",
+  "./assets/stickers/merker-meister.webp",
+  "./assets/stickers/mix-profi.webp",
+  "./assets/stickers/sprachmagier.webp",
+  "./assets/stickers/sternenstarter.webp",
+  "./assets/stickers/tagesziel.webp",
+  "./assets/stickers/wochenserie.webp",
+  "./assets/stickers/zehn-runden.webp",
   "./icons/favicon-32.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

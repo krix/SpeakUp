@@ -18,6 +18,39 @@ const LESSON_TIERS = [
   { key: "meister", icon: "👑", title: "Alles gemeistert", min: Infinity, mode: "mastered" },
 ];
 
+/**
+ * Bildpfade der freigestellten Sticker. Die Pfade sind relativ zur index.html,
+ * damit die PWA auch unter einem Unterpfad funktioniert. Als Bildformat nutzen
+ * wir optimierte WebP-Dateien; die hochauflösenden PNGs bleiben als Originale
+ * im selben Ordner.
+ */
+const LESSON_ART = {
+  start: "./assets/stickers/erste-schritte.webp",
+  "fleißig": "./assets/stickers/fleissig-gelernt.webp",
+  komplett: "./assets/stickers/kapitel-komplett.webp",
+  meister: "./assets/stickers/alles-gemeistert.webp",
+};
+
+const ACHIEVEMENT_ART = {
+  "achievement:first-session": "./assets/stickers/erste-runde.webp",
+  "achievement:perfect": "./assets/stickers/fehlerfrei.webp",
+  "achievement:daily": "./assets/stickers/tagesziel.webp",
+  "achievement:week": "./assets/stickers/wochenserie.webp",
+  "achievement:points-100": "./assets/stickers/hundert-geschafft.webp",
+  "achievement:level-5": "./assets/stickers/englisch-profi.webp",
+  "achievement:correct-50": "./assets/stickers/grosser-wortschatz.webp",
+  "achievement:mastered-10": "./assets/stickers/merker-meister.webp",
+  "achievement:streak-3": "./assets/stickers/drei-tage-dabei.webp",
+  "achievement:sessions-10": "./assets/stickers/zehn-runden.webp",
+  "achievement:perfect-5": "./assets/stickers/fuenfmal-fehlerfrei.webp",
+  "achievement:points-500": "./assets/stickers/sternenstarter.webp",
+  "achievement:level-10": "./assets/stickers/sprachmagier.webp",
+  "achievement:correct-100": "./assets/stickers/hundert-treffer.webp",
+  "achievement:mastered-25": "./assets/stickers/box-5-profi.webp",
+  "achievement:seen-20": "./assets/stickers/fleissige-feder.webp",
+  "achievement:mix-5": "./assets/stickers/mix-profi.webp",
+};
+
 /** Einmalige Erfolgs-Sticker. `current` wird aus dem Profil berechnet. */
 const ACHIEVEMENTS = [
   {
@@ -208,6 +241,7 @@ export function buildEarnableStickers(ctx) {
         source: "lesson",
         themeId: theme.id,
         icon: tier.icon,
+        art: LESSON_ART[tier.key] || "",
         title: `${theme.name}: ${tier.title}`,
         description:
           tier.mode === "mastered"
@@ -227,6 +261,7 @@ export function buildEarnableStickers(ctx) {
       category: "achievement",
       source: "achievement",
       icon: achievement.icon,
+      art: ACHIEVEMENT_ART[achievement.id] || "",
       title: achievement.title,
       description: achievement.description,
       goal: achievement.goal,

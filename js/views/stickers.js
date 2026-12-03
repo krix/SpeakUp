@@ -1,7 +1,7 @@
 /** Sticker-Album: Lernerfolge sammeln und Fortschritt sehen. */
 import * as learner from "../core/learner.js";
 import { getStickerCounts } from "../core/stickers.js";
-import { icon, esc, showToast, formatDate } from "../ui/dom.js";
+import { icon, esc, showToast, formatDate, attachImageFallbacks } from "../ui/dom.js";
 import { sfx } from "../ui/sfx.js";
 
 const FILTERS = [
@@ -14,6 +14,35 @@ const CATEGORY_LABELS = {
   lesson: "Kapitel",
   achievement: "Erfolg",
 };
+
+/** Stabile, leicht unterschiedliche Drehungen – wie von Hand aufgeklebt. */
+const TILT_STEPS = [-2.4, 1.6, -1.2, 2.1, -1.8, 1.1];
+
+function stickerSeed(id) {
+  let hash = 0;
+  for (const character of String(id || "")) {
+    hash = (hash * 31 + character.charCodeAt(0)) | 0;
+  }
+  return Math.abs(hash);
+}
+
+function stickerTilt(id) {
+  return TILT_STEPS[stickerSeed(id) % TILT_STEPS.length];
+}
+
+function stickerArt(sticker, earned) {
+  const seed = stickerSeed(sticker.id);
+  const tilt = stickerTilt(sticker.id);
+  const tapeTilt = ((seed % 7) - 3) * 1.1;
+  const tapeShift = ((seed % 5) - 2) * 3;
+
+  return `
+    <div class="sticker-art" style="--tilt:${tilt}deg; --tape-tilt:${tapeTilt.toFixed(1)}deg; --tape-x:${tapeShift}px" aria-hidden="true">
+      ${sticker.art ? `<img src="${esc(sticker.art)}" alt="" loading="lazy" decoding="async" data-fallback-image>` : ""}
+      <span class="sticker-art-fallback" data-fallback${sticker.art ? " hidden" : ""}>${esc(sticker.icon)}</span>
+      ${earned ? '<span class="sticker-tape"></span>' : ""}
+    </div>`;
+}
 
 export function renderStickers(main) {
   let filter = "all";
@@ -61,7 +90,7 @@ export function renderStickers(main) {
 
       return `
         <article class="sticker-card ${earned ? "is-earned" : "is-locked"} sticker-${esc(sticker.category)}">
-          <div class="sticker-art" aria-hidden="true">${esc(sticker.icon)}</div>
+          ${stickerArt(sticker, earned)}
           <div class="sticker-body">
             <span class="sticker-tag">${esc(category)}</span>
             <strong>${esc(sticker.title)}</strong>
@@ -76,8 +105,8 @@ export function renderStickers(main) {
         <section class="sticker-hero" aria-labelledby="sticker-title">
           <div class="sticker-hero-copy">
             <span class="sticker-hero-kicker">${icon("star")} Sammelalbum</span>
-            <h1 id="sticker-title">Deine Sticker</h1>
-            <p>Jedes geübte Kapitel und jeder Erfolg bringt dich weiter. Alle Sticker verdienst du einfach beim Lernen.</p>
+            <h1 id="sticker-title">Dein Stickeralbum</h1>
+            <p>Jedes geübte Kapitel und jeder Erfolg bringt einen neuen Sticker auf deine Albumseite. Sammle sie alle – ganz ohne Kleben.</p>
             <div class="sticker-hero-stats">
               <span><strong>${counts.earned}</strong><small>von ${counts.total} Stickern</small></span>
               <span><strong>${points}</strong><small>Punkte gesammelt</small></span>
@@ -92,7 +121,9 @@ export function renderStickers(main) {
             </div>
           </div>
           <div class="sticker-hero-art" aria-hidden="true">
-            <span>🌟</span><span>🏅</span><span>🎁</span>
+            <img class="sticker-hero-sticker" src="./assets/stickers/sternenstarter.webp" alt="" width="512" height="512">
+            <img class="sticker-hero-sticker" src="./assets/stickers/kapitel-komplett.webp" alt="" width="512" height="512">
+            <img class="sticker-hero-sticker" src="./assets/stickers/mix-profi.webp" alt="" width="512" height="512">
           </div>
         </section>
 
@@ -112,6 +143,8 @@ export function renderStickers(main) {
           </div>
         </section>
       </div>`;
+
+    attachImageFallbacks(main);
 
     main.querySelectorAll("[data-filter]").forEach((button) => {
       button.addEventListener("click", () => {

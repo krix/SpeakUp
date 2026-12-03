@@ -4,7 +4,7 @@ import * as learner from "../core/learner.js";
 import * as profiles from "../core/profiles.js";
 import { getStickerCounts } from "../core/stickers.js";
 import bus from "../core/bus.js";
-import { icon, esc, showToast } from "../ui/dom.js";
+import { icon, esc, showToast, attachImageFallbacks } from "../ui/dom.js";
 import { mascot, MASCOT_LINES, randomLine } from "../ui/mascot.js";
 import { sfx } from "../ui/sfx.js";
 import { themeMedal } from "../ui/medal.js";
@@ -174,7 +174,10 @@ export function renderHome(main) {
       </section>
 
       <a class="sticker-teaser" href="#/sticker" aria-label="Sticker-Album öffnen">
-        <span class="sticker-teaser-art" aria-hidden="true">🎁</span>
+        <span class="sticker-teaser-art" aria-hidden="true">
+          <img src="./assets/stickers/erste-schritte.webp" alt="" width="512" height="512" loading="lazy" decoding="async" data-fallback-image>
+          <span class="sticker-teaser-fallback" data-fallback hidden>🎁</span>
+        </span>
         <span class="sticker-teaser-main">
           <strong>Sticker-Album</strong>
           <small>${stickerCounts.earned} von ${stickerCounts.total} Stickern gesammelt</small>
@@ -232,6 +235,8 @@ export function renderHome(main) {
       </div>
     </div>
   `;
+
+  attachImageFallbacks(main);
 
   const onModeClick = async (event) => {
     const button = event.target.closest("[data-mode]");

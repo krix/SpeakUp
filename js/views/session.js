@@ -36,6 +36,7 @@ import {
   plural,
   sanitizeRichText,
   stripRichText,
+  attachImageFallbacks,
 } from "../ui/dom.js";
 import { mascot, MASCOT_LINES, randomLine } from "../ui/mascot.js";
 import { sfx } from "../ui/sfx.js";
@@ -1564,7 +1565,12 @@ function runRound(main, config, onRestart) {
               <div class="sticker-reward-grid">
                 ${result.newStickers.map((sticker) => `
                   <span class="sticker-reward">
-                    <span class="sticker-reward-icon" aria-hidden="true">${esc(sticker.icon)}</span>
+                    <span class="sticker-reward-icon" aria-hidden="true">
+                      ${sticker.art
+                        ? `<img src="${esc(sticker.art)}" alt="" width="512" height="512" decoding="async" data-fallback-image>`
+                        : ""}
+                      <span class="sticker-reward-fallback" data-fallback${sticker.art ? " hidden" : ""}>${esc(sticker.icon)}</span>
+                    </span>
                     <strong>${esc(sticker.title)}</strong>
                     <small>${esc(sticker.description)}</small>
                   </span>`).join("")}
@@ -1580,6 +1586,7 @@ function runRound(main, config, onRestart) {
             ${icon("forward")}
           </button>`);
         extra.innerHTML = parts.join("");
+        attachImageFallbacks(extra);
         const wheelButton = extra.querySelector('[data-action="wheel"]');
         wheelButton?.addEventListener("click", async () => {
           // Nur einmal pro Runde drehen – der Bonus wurde schon beim Speichern gutgeschrieben.
