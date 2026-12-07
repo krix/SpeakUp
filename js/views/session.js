@@ -450,6 +450,7 @@ function runRound(main, config, onRestart) {
             <button type="button" class="btn-link" data-action="show-typing">
               ${icon("keyboard")} Lieber tippen
             </button>
+            <button type="button" class="btn-link" data-action="dont-know">Ich weiß es nicht</button>
           </div>
           <div id="typing-slot"></div>
         </div>`;
@@ -524,6 +525,7 @@ function runRound(main, config, onRestart) {
             <button type="button" class="btn-link" data-action="show-typing">
               ${icon("keyboard")} Lieber tippen
             </button>
+            <button type="button" class="btn-link" data-action="dont-know">Ich weiß es nicht</button>
             ${mode === "write" && state.current?.word?.audioUrl ? `<button type="button" class="btn-link" data-action="play-word-help">${icon("speaker")} Wort anhören (gilt als nicht geschafft)</button>` : ""}
           </div>
         </div>
@@ -543,12 +545,19 @@ function runRound(main, config, onRestart) {
   }
 
   function typingMarkup() {
+    const giveUp = !state.handwritingAllowed && state.current?.mode !== "speak"
+      ? `<button type="button" class="btn-link" data-action="dont-know">Ich weiß es nicht</button>`
+      : "";
     const help = state.current?.mode === "write" && state.current?.word?.audioUrl
       ? `
         <div class="typing-help tiny muted mt-1">
           <button type="button" class="btn-link" data-action="play-word-help">${icon("speaker")} Wort anhören (gilt als nicht geschafft)</button>
+          ${giveUp}
         </div>`
-      : "";
+      : (giveUp ? `
+        <div class="typing-help tiny muted mt-1">
+          ${giveUp}
+        </div>` : "");
     return `
       <div class="typing-fallback">
         <h3>${icon("keyboard")} Antwort tippen</h3>
@@ -852,6 +861,12 @@ function runRound(main, config, onRestart) {
     stage.querySelector('[data-action="show-typing"]')?.addEventListener("click", () => {
       showTyping();
     });
+    stage.querySelectorAll('[data-action="dont-know"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        if (state.answered || !state.current) return;
+        submitAnswer("", false, { source: "dont-know" });
+      });
+    });
 
     bindSpeakReplay(word);
   }
@@ -884,6 +899,12 @@ function runRound(main, config, onRestart) {
         state.pad?.destroy();
         state.pad = null;
       }
+    });
+    stage.querySelectorAll('[data-action="dont-know"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        if (state.answered || !state.current) return;
+        submitAnswer("", false, { source: "dont-know" });
+      });
     });
     stage.querySelector('[data-action="play-word-help"]')?.addEventListener("click", () => {
       if (state.answered || !state.current) return;
@@ -924,6 +945,10 @@ function runRound(main, config, onRestart) {
     slot.dataset.visible = "true";
     slot.innerHTML = typingMarkup();
     slot.querySelector("form")?.addEventListener("submit", handleTypingSubmit);
+    slot.querySelector('[data-action="dont-know"]')?.addEventListener("click", () => {
+      if (state.answered || !state.current) return;
+      submitAnswer("", false, { source: "dont-know" });
+    });
     slot.querySelector('[data-action="play-word-help"]')?.addEventListener("click", () => {
       if (state.answered || !state.current) return;
       playWordAudio(state.current.word);
