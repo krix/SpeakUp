@@ -93,6 +93,124 @@ export function acceptedAnswers(word) {
   return [...new Set(list)];
 }
 
+/* ---------- Zahlen: "eleven" und "11" gleich behandeln ---------- */
+
+const NUMBER_WORDS = {
+  zero: 0,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+  twenty: 20,
+  thirty: 30,
+  forty: 40,
+  fifty: 50,
+  sixty: 60,
+  seventy: 70,
+  eighty: 80,
+  ninety: 90,
+};
+
+const NUMBER_SCALES = {
+  hundred: 100,
+  thousand: 1000,
+};
+
+function isNumberWord(token) {
+  return token in NUMBER_WORDS || token in NUMBER_SCALES;
+}
+
+/**
+ * Wandelt eine reine englische Zahlenangabe in ihren Zahlenwert um.
+ * Liefert `null`, wenn der Text keine vollständige Zahlenangabe ist.
+ * Beispiele: "eleven" → 11, "twenty-one" → 21, "one hundred" → 100.
+ */
+function numberValue(value) {
+  const text = normalizeAnswer(value);
+  if (!text) return null;
+  if (/^\d+$/.test(text)) return Number(text);
+
+  const tokens = text.split(/[\s-]+/).filter(Boolean);
+  if (!tokens.length) return null;
+
+  let total = 0;
+  let current = 0;
+  let matched = false;
+
+  for (const token of tokens) {
+    if (/^\d+$/.test(token)) return null;
+    if (token === "and") continue;
+    if (token in NUMBER_WORDS) {
+      current += NUMBER_WORDS[token];
+      matched = true;
+    } else if (token in NUMBER_SCALES) {
+      const scale = NUMBER_SCALES[token];
+      current = (current || 1) * scale;
+      matched = true;
+      if (scale >= 1000) {
+        total += current;
+        current = 0;
+      }
+    } else {
+      return null;
+    }
+  }
+
+  return matched ? total + current : null;
+}
+
+/**
+ * Alle Zahlenwerte in einem Text – auch innerhalb eines Satzes.
+ * So passt "I have 11 players" zu "eleven".
+ */
+function numberValuesIn(value) {
+  const tokens = normalizeAnswer(value).split(/[\s-]+/).filter(Boolean);
+  const values = [];
+  let i = 0;
+
+  while (i < tokens.length) {
+    if (/^\d+$/.test(tokens[i])) {
+      values.push(Number(tokens[i]));
+      i += 1;
+      continue;
+    }
+    if (isNumberWord(tokens[i])) {
+      let end = i;
+      while (end < tokens.length && (isNumberWord(tokens[end]) || tokens[end] === "and")) end += 1;
+      const parsed = numberValue(tokens.slice(i, end).join(" "));
+      if (parsed !== null) values.push(parsed);
+      i = end;
+      continue;
+    }
+    i += 1;
+  }
+
+  return values;
+}
+
+function matchesNumber(input, answer) {
+  const inputValues = numberValuesIn(input);
+  if (!inputValues.length) return false;
+  const answerValues = numberValuesIn(answer);
+  if (!answerValues.length) return false;
+  return inputValues.some((value) => answerValues.includes(value));
+}
+
 /* ---------- Erkennungsfehler erkennen ---------- */
 
 /**
@@ -201,6 +319,13 @@ export function checkAnswer(input, word) {
   const answers = acceptedAnswers(word);
   const normalizedInput = normalizeAnswer(input);
   if (!normalizedInput) return { correct: false, matched: null, normalized: normalizedInput };
+
+  // Spracherkennung liefert Zahlen oft als Ziffern ("11" statt "eleven").
+  for (const answer of answers) {
+    if (matchesNumber(input, answer)) {
+      return { correct: true, matched: answer, normalized: normalizedInput };
+    }
+  }
 
   const inputVariants = new Set([
     normalizedInput,
